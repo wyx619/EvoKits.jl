@@ -100,8 +100,8 @@ GoM 权重描述组成，不代表不确定性。GoM 或 NMDS 收敛不等于达
 
 | 函数 | 结果及主要字段 |
 | --- | --- |
-| `pagel_lambda` | `PagelLambdaResult`：lambda 拟合值、profile 区间、似然比检验、拟合诊断和模型汇总；DataFrame 输入按分类单元标签对齐 |
-| `phylogenetic_signal_k` | `PhyloSignalResult`：`k`、观测/零模型 PIC 方差、零模型 SD、秩 p 值、z 分数、对齐性状/tip 标签、有效次数和状态 |
+| `pagel_lambda` | `PagelLambdaResult` 包含 `[0, 1]` 内的 lambda 拟合值（含端点）、似然区间、似然比检验、拟合诊断和模型汇总。DataFrame 输入可按分类单元标签对齐。 |
+| `phylogenetic_signal_k` | `PhyloSignalResult` 包含 `k`、观测/零模型 PIC 方差、零模型 SD、PIC 方差的秩 p 值、z 分数、对齐性状/tip 标签、有效次数和状态。 |
 | `phylogenetic_contrasts` | `PICResult`：对比值、内部节点 ID、预期距离、局部祖先值、tip 标签、`scaled`/`weighted` |
 
 K 打乱 tip 性状，默认 RNG 为 `StableRNG(20260713)`。PIC 要求严格二叉树及有限正枝长，多分叉需显式使用 `multi2di`；PIC 并非通用祖先状态重建 API。见[性状模型及诊断](signals_zh.md)。

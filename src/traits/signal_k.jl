@@ -24,27 +24,13 @@ function _trait_in_tree_order(tree::CompactTree, trait::AbstractVector{<:Real}, 
     return [values[positions[label]] for label in tree.tip_labels]
 end
 
-function _pic_variance(tree::CompactTree, trait::AbstractVector{<:Real})
-    result = phylogenetic_contrasts(tree, trait; scaled = true, weighted = true)
-    n = length(result.contrasts)
-    n > 1 || return NaN
-    return sum(abs2, result.contrasts) / (n - 1)
-end
-
-function _phylo_k(tree::CompactTree, trait::Vector{Float64})
-    n = tree.ntips
-    n > 2 || return NaN
-    C = _tree_shared_path_covariance(tree)
-    precision = pinv(Symmetric(C))
-    denominator = sum(precision)
-    denominator > 0 || return NaN
-    mean_phylo = sum(precision * trait) / denominator
-    residual = trait .- mean_phylo
-    mse = dot(residual, precision * residual) / (n - 1)
-    mse0 = sum((trait .- mean(trait)) .^ 2) / (n - 1)
-    expected = (sum(diag(C)) - n / denominator) / (n - 1)
-    (mse > 0 && expected > 0) || return NaN
-    return (mse0 / mse) / expected
+function _phylo_k(tree::CompactTree, trait::AbstractVector{Float64}, work::_PICWorkspace, rss::Float64)
+    tree.ntips > 2 && rss > 0 || return NaN
+    # The root estimate is the GLS intercept and its variance is 1/(1'C^-1 1).
+    root_value, root_variance = work.state[tree.root], work.variance[tree.root]
+    expected = sum(tip -> tree.dist_from_root[tip] - root_variance, tree.tip_ids) / (tree.ntips - 1)
+    expected > 0 || return NaN
+    return (sum(x -> abs2(x - root_value), trait) / rss) / expected
 end
 
 function phylogenetic_signal_k(tree::CompactTree, trait::AbstractVector{<:Real};
@@ -54,14 +40,20 @@ function phylogenetic_signal_k(tree::CompactTree, trait::AbstractVector{<:Real};
 )
     permutations >= 0 || throw(ArgumentError("permutations must be non-negative"))
     values = _trait_in_tree_order(tree, trait, tip_labels)
-    observed_k = _phylo_k(tree, values)
-    observed_variance = _pic_variance(tree, values)
+    _validate_pic_tree(tree)
+    work = _PICWorkspace(tree)
+    _pic_geometry!(work, tree, tree.edge_length) || throw(ArgumentError("PIC requires finite positive contrast variances"))
+    centered = values .- first(values)
+    rss = sum(abs2, _pic_values!(work, tree, centered))
+    observed_k = _phylo_k(tree, centered, work, rss)
+    df = tree.ntips - 2
+    observed_variance = df > 0 ? rss / df : NaN
     null = Float64[]
     working = similar(values)
     for _ in 1:permutations
-        copyto!(working, values)
+        copyto!(working, centered)
         Random.shuffle!(rng, working)
-        value = _pic_variance(tree, working)
+        value = df > 0 ? sum(abs2, _pic_values!(work, tree, working)) / df : NaN
         isfinite(value) && push!(null, value)
     end
     null_mean = isempty(null) ? NaN : mean(null)

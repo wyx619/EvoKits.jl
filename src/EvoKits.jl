@@ -145,10 +145,10 @@ include("tree/operations/tree_sampling.jl")
 
 # Trait alignment and phylogenetic signal
 include("traits/alignment.jl")
+include("traits/pic.jl")
 include("traits/pagel_lambda.jl")
 include("traits/phylo_d.jl")
 include("traits/signal_k.jl")
-include("traits/pic.jl")
 
 # Community input, branch traversal and randomization primitives
 include("community/core/input.jl")

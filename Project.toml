@@ -1,6 +1,6 @@
 name = "EvoKits"
 uuid = "9957b3fd-8240-4e78-b8cc-48cab0c87d41"
-version = "1.1.0"
+version = "1.1.1"
 authors = ["Yuxuan Wang <wyx1743@gmail.com>"]
 
 [deps]

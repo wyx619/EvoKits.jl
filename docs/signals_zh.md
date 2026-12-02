@@ -22,7 +22,7 @@ end
 
 ### Pagel's lambda
 
-`pagel_lambda` 在系统发育 GLS 模型下估计连续单变量性状的 Pagel's lambda。树必须有根、严格二叉且为超度量树；性状值必须有限并按树 tip 顺序提供。
+`pagel_lambda` 在系统发育 GLS 模型下估计连续单变量性状的 Pagel's lambda。使用有根、严格二叉的超度量树，枝长须有限且非负，根到各 tip 的高度须为正。按树 tip 顺序提供有限性状值。
 
 ```julia
 trait = [1.2, 2.1, 1.8, 2.4]
@@ -33,7 +33,9 @@ lambda_result.p_value
 summary_pagel_lambda(lambda_result)
 ```
 
-估计值限制在 `[0, 1]`：接近零表示考虑拟合残差方差后系统发育协方差较弱，接近一表示保留布朗运动协方差结构。返回的 `PagelLambdaResult` 包含 `success`、`lambda`、`loglik`、`aic`、`sigma2`、`n`、收敛计数、profile likelihood 区间 `ci_lower`/`ci_upper`、似然比检验字段 `lr_stat`/`p_value` 和底层 `fit` 元组。`summary_pagel_lambda` 返回相同信息，并采用 `logLik` 和 `AIC` 字段名。
+Lambda 为零时只有对角方差，为一时保留布朗运动协方差。EvoKits 在 `[0, 1]` 上拟合，可以精确返回端点。R 的 phytools 使用由树决定的上界，该上界可以超过 1。
+
+`PagelLambdaResult` 包含拟合值、收敛信息、似然、残差方差和 `fit` 元组。似然区间 `ci_lower`、`ci_upper` 取相对最优值下降 1.92 的交点。一侧未达到该阈值时，区间延伸到该侧搜索端点。似然比检验 `lr_stat`、`p_value` 以 lambda 为零作为零模型。AIC 计入截距、残差方差和 lambda。性状为常数时返回 `success=false`。`summary_pagel_lambda` 使用 `logLik` 与 `AIC` 字段名。
 
 表格数据可指定性状列，以及可选的分类单元列；分类单元列会在拟合前按 `tree.tip_labels` 对齐：
 
@@ -50,11 +52,11 @@ lambda_result = pagel_lambda(
 )
 ```
 
-`root_model` 接受 `:random` 或 `:fixed`；优化选项包括 `max_iterations`、`rel_tol` 和 `profile_points`。当需要在拟合之外对齐向量或表格时，可使用 `align_traits_to_tree`。
+`root_model` 的 `:random` 和 `:fixed` 都使用同一个 GLS 截距拟合。`max_iterations` 与 `rel_tol` 控制优化，`profile_points` 设置定位似然区间交点的网格。可用 `align_traits_to_tree` 单独对齐向量或表格。
 
 ### 系统发育 K（PhyloK）
 
-`phylogenetic_signal_k` 实现 Picante/phytools 的连续性状 K 信号统计量，通过打乱树 tip 上的性状值生成零分布，并与观测 PIC 方差比较：
+`phylogenetic_signal_k` 使用 GLS 均值计算连续性状的 Blomberg's K。置换检验沿用 picante，以观测 PIC 方差在 tip 置换结果中的秩计算 p 值。phytools 置换检验使用 K 的秩。
 
 ```julia
 using Random
@@ -87,7 +89,7 @@ k_result = phylogenetic_signal_k(
 
 PhyloK 要求有限性状值，以及与 PIC 方差计算相同的严格二叉、正枝长树条件，不接受缺失值。设置 `permutations = 0` 可只计算观测统计量。
 
-独立对比和 Picante/phytools K 信号检验的示例：
+同一个性状可用于独立对比和 K 检验。
 
 ```julia
 pic = phylogenetic_contrasts(tree, trait)
