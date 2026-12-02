@@ -15,13 +15,34 @@ Base.@kwdef struct PagelLambdaResult
     fit::Any = nothing
 end
 
+function _pagel_lambda_upper(tree::CompactTree)
+    upper = Inf
+    @inbounds for edge in eachindex(tree.edge_length)
+        tree.is_tip[tree.child_of_edge[edge]] || continue
+        height = tree.dist_from_root[tree.parent_of_edge[edge]]
+        height > 0.0 || continue
+        # Each terminal variance must remain nonnegative.
+        upper = min(upper, 1.0 + tree.edge_length[edge] / height, floatmax(Float64))
+    end
+    return upper
+end
+
 function _pagel_gls!(work::_PICWorkspace, edge_v::Vector{Float64}, tree::CompactTree,
-    trait::AbstractVector{Float64}, lambda::Float64)
+    trait::AbstractVector{Float64}, lambda::Float64, upper::Float64)
+    at_upper = lambda == upper && upper > 1.0
     @inbounds for edge in eachindex(edge_v)
         child = tree.child_of_edge[edge]
-        edge_v[edge] = lambda * tree.edge_length[edge]
+        length = tree.edge_length[edge]
         if tree.is_tip[child]
-            edge_v[edge] += (1.0 - lambda) * tree.dist_from_root[child]
+            height = tree.dist_from_root[tree.parent_of_edge[edge]]
+            # Evaluate the limiting edges at zero even if the bound rounded down.
+            edge_v[edge] = if at_upper && height > 0.0 && 1.0 + length / height == upper
+                0.0
+            else
+                max(0.0, fma(1.0 - lambda, height, length))
+            end
+        else
+            edge_v[edge] = lambda * length
         end
     end
     invalid = (loglik = -Inf, sigma2 = NaN)
@@ -47,15 +68,17 @@ function _pagel_lambda_ci_bound(loglik, mle, threshold, grid, boundary)
             continue
         end
         outside = point
-        while abs(inside - outside) > 1e-10
-            middle = (inside + outside) / 2
-            if loglik(middle) >= threshold
+        while true
+            middle = inside + (outside - inside) / 2
+            (middle == inside || middle == outside) && return inside
+            value = loglik(middle)
+            abs(value - threshold) <= 1e-8 && return middle
+            if value >= threshold
                 inside = middle
             else
                 outside = middle
             end
         end
-        return (inside + outside) / 2
     end
     return boundary
 end
@@ -64,7 +87,9 @@ end
     pagel_lambda(tree, trait; root_model=:random, max_iterations=200,
                  rel_tol=1e-8, profile_points=101)
 
-Fit Pagel's lambda in `[0, 1]` to one continuous trait in tree-tip order.
+Fit Pagel's lambda to one continuous trait in tree-tip order. The search
+starts at zero and extends to the largest lambda with nonnegative transformed
+branch lengths. It can exceed one.
 The tree must be bifurcating and ultrametric, with finite nonnegative branch
 lengths and positive tip heights. The Gaussian likelihood estimates a GLS
 intercept and residual variance. Both accepted `root_model` names use that
@@ -88,31 +113,43 @@ function pagel_lambda(tree::CompactTree, y::AbstractVector{<:Real};
 
     work = _PICWorkspace(tree)
     edge_v = similar(tree.edge_length)
-    evaluate(lambda) = _pagel_gls!(work, edge_v, tree, centered, lambda)
+    upper = _pagel_lambda_upper(tree)
+    evaluate(lambda) = _pagel_gls!(work, edge_v, tree, centered, lambda, upper)
     loglik(lambda) = evaluate(lambda).loglik
-    result = Optim.optimize(lambda -> -loglik(lambda), 0.0, 1.0, Optim.Brent();
-        iterations = max_iterations, rel_tol = rel_tol)
-    lambda = Optim.minimizer(result)
-    fit = evaluate(lambda)
-    fit0, fit1 = evaluate(0.0), evaluate(1.0)
-    if fit0.loglik >= fit.loglik
+    fit0 = evaluate(0.0)
+    if isfinite(upper)
+        # Measure search tolerance from the potentially singular upper bound.
+        result = Optim.optimize(gap -> -loglik(upper - gap), 0.0, upper, Optim.Brent();
+            iterations = max_iterations, rel_tol = rel_tol)
+        lambda = upper - Optim.minimizer(result)
+        fit = evaluate(lambda)
+        fit_upper = evaluate(upper)
+        if fit0.loglik >= fit.loglik
+            lambda, fit = 0.0, fit0
+        end
+        if fit_upper.loglik > fit.loglik
+            lambda, fit = upper, fit_upper
+        end
+        converged = Optim.converged(result)
+        iterations = Optim.iterations(result)
+        f_calls = Optim.f_calls(result)
+    else
+        # Without shared path length the likelihood is constant in lambda.
         lambda, fit = 0.0, fit0
+        converged, iterations, f_calls = true, 0, 1
     end
-    if fit1.loglik > fit.loglik
-        lambda, fit = 1.0, fit1
-    end
-    converged = Optim.converged(result)
-    iterations = Optim.iterations(result)
-    f_calls = Optim.f_calls(result)
     isfinite(fit.loglik) || return PagelLambdaResult(; n = tree.ntips,
         converged, iterations, f_calls)
 
-    grid = range(0.0, 1.0; length = Int(profile_points))
-    left = searchsortedfirst(grid, lambda) - 1
-    right = searchsortedlast(grid, lambda) + 1
-    threshold = fit.loglik - 1.92
-    ci_lower = _pagel_lambda_ci_bound(loglik, lambda, threshold, Iterators.reverse(view(grid, 1:left)), 0.0)
-    ci_upper = _pagel_lambda_ci_bound(loglik, lambda, threshold, view(grid, right:length(grid)), 1.0)
+    ci_lower, ci_upper = 0.0, upper
+    if isfinite(upper)
+        grid = range(0.0, upper; length = Int(profile_points))
+        left = searchsortedfirst(grid, lambda) - 1
+        right = searchsortedlast(grid, lambda) + 1
+        threshold = fit.loglik - 1.92
+        ci_lower = _pagel_lambda_ci_bound(loglik, lambda, threshold, Iterators.reverse(view(grid, 1:left)), 0.0)
+        ci_upper = _pagel_lambda_ci_bound(loglik, lambda, threshold, view(grid, right:length(grid)), upper)
+    end
     lr_stat = max(0.0, 2.0 * (fit.loglik - fit0.loglik))
     p_value = isfinite(lr_stat) ? ccdf(Chisq(1), lr_stat) : NaN
     aic = compute_aic(fit.loglik, 3)

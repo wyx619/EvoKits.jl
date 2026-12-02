@@ -141,7 +141,7 @@ flags/classes. Community abundances still must be nonnegative.
 
 | Function | Result and main fields |
 | --- | --- |
-| `pagel_lambda` | `PagelLambdaResult`: fitted lambda in `[0, 1]`, including both endpoints, profile interval, likelihood-ratio test, fit diagnostics and model summary. DataFrame input aligns by taxon label when provided. |
+| `pagel_lambda` | `PagelLambdaResult`: fitted lambda and profile interval over the range allowed by the tree, likelihood-ratio test, fit diagnostics and model summary. DataFrame input aligns by taxon label when provided. |
 | `phylogenetic_signal_k` | `PhyloSignalResult`: `k`, observed/null PIC variance, null SD, PIC variance rank p-value, z score, aligned traits/tip labels, valid count and status |
 | `phylogenetic_contrasts` | `PICResult`: contrasts, internal-node IDs, expected distances, local ancestral values, tip labels, `scaled`/`weighted` |
 

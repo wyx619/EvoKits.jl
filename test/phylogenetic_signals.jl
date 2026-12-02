@@ -53,17 +53,30 @@ using Test, EvoKits, DataFrames, LinearAlgebra, Random
         write(path, "((A:0.01,B:0.01):3,(C:0.01,D:0.01):3);")
         short_tips = read_tree(path)
         Cshort = [3.01 3.0 0 0; 3.0 3.01 0 0; 0 0 3.01 3.0; 0 0 3.0 3.01]
-        for (values, boundary, ci_field) in (
-            ([0.0, 0.01, 2.0, 2.01], 1.0, :ci_lower),
-            ([0.0, 4.0, 0.0, 4.0], 0.0, :ci_upper),
-        )
-            endpoint = pagel_lambda(short_tips, values)
-            @test endpoint.success
-            @test endpoint.lambda == boundary
-            bound = getproperty(endpoint, ci_field)
-            @test 0 < bound < 1
-            @test dense_profile(Cshort, values, bound).loglik ≈ endpoint.loglik - 1.92 atol=1e-7
+        values = [0.0, 0.01, 2.0, 2.01]
+        upper = 3.01 / 3.0
+        # The two groups contribute 4 to the between-group eigenspace
+        # and 0.01^2 to the within-group eigenspace.
+        expected_lambda = upper * (4.0 - 0.01^2) / (4.0 + 0.01^2)
+        strong = pagel_lambda(short_tips, values)
+        @test strong.success && strong.converged
+        @test 1.0 < strong.lambda < upper
+        @test strong.lambda ≈ expected_lambda atol=5e-8
+        @test strong.loglik ≈ dense_profile(Cshort, values, expected_lambda).loglik atol=1e-8
+        @test 0.0 < strong.ci_lower < strong.lambda < strong.ci_upper < upper
+        for bound in (strong.ci_lower, strong.ci_upper)
+            @test dense_profile(Cshort, values, bound).loglik ≈ strong.loglik - 1.92 atol=1e-5
         end
-        @test pagel_lambda(short_tips, [0.0, 4.0, 0.0, 4.0]).p_value == 1.0
+
+        values = [0.0, 4.0, 0.0, 4.0]
+        weak = pagel_lambda(short_tips, values)
+        @test weak.success && weak.lambda == 0.0 && weak.p_value == 1.0
+        @test 0.0 < weak.ci_upper < upper
+        @test dense_profile(Cshort, values, weak.ci_upper).loglik ≈ weak.loglik - 1.92 atol=1e-7
+
+        write(path, "(A:1,B:1);")
+        flat = pagel_lambda(read_tree(path), [0.0, 1.0])
+        @test flat.success && flat.lambda == 0.0 && flat.p_value == 1.0
+        @test (flat.ci_lower, flat.ci_upper) == (0.0, Inf)
     end
 end

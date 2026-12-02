@@ -38,8 +38,12 @@ summary_pagel_lambda(lambda_result)
 ```
 
 At lambda zero the covariance is diagonal. At lambda one it equals the
-Brownian covariance. EvoKits searches `[0, 1]` and can return either endpoint
-exactly. R's phytools can search above one when the tree permits it.
+Brownian covariance. The search starts at zero and extends to the largest
+lambda that keeps every transformed branch length nonnegative. For an
+ultrametric tree, the upper bound is the tip height divided by the deepest
+internal node height. The likelihood uses only positive definite covariances.
+On a tree with no shared branch length, every lambda gives the same fit.
+The function reports zero with the interval `[0, Inf]` in that case.
 
 `PagelLambdaResult` contains `success`, `lambda`, `loglik`, `aic`, `sigma2`,
 `n`, convergence counters, profile-likelihood interval fields

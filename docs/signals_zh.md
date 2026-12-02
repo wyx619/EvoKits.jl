@@ -33,7 +33,7 @@ lambda_result.p_value
 summary_pagel_lambda(lambda_result)
 ```
 
-Lambda 为零时只有对角方差，为一时保留布朗运动协方差。EvoKits 在 `[0, 1]` 上拟合，可以精确返回端点。R 的 phytools 使用由树决定的上界，该上界可以超过 1。
+Lambda 为零时只有对角方差，为一时恢复布朗运动协方差。搜索从零开始，上界为变换后所有枝长仍非负的最大 Lambda。对超度量树，上界等于叶节点高度除以最深内部节点高度，可以超过 1。似然只在协方差正定时计算。若树上没有共享枝长，似然与 Lambda 无关，此时返回 `lambda=0`，区间为 `[0, Inf]`。
 
 `PagelLambdaResult` 包含拟合值、收敛信息、似然、残差方差和 `fit` 元组。似然区间 `ci_lower`、`ci_upper` 取相对最优值下降 1.92 的交点。一侧未达到该阈值时，区间延伸到该侧搜索端点。似然比检验 `lr_stat`、`p_value` 以 lambda 为零作为零模型。AIC 计入截距、残差方差和 lambda。性状为常数时返回 `success=false`。`summary_pagel_lambda` 使用 `logLik` 与 `AIC` 字段名。
 

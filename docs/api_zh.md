@@ -100,7 +100,7 @@ GoM 权重描述组成，不代表不确定性。GoM 或 NMDS 收敛不等于达
 
 | 函数 | 结果及主要字段 |
 | --- | --- |
-| `pagel_lambda` | `PagelLambdaResult` 包含 `[0, 1]` 内的 lambda 拟合值（含端点）、似然区间、似然比检验、拟合诊断和模型汇总。DataFrame 输入可按分类单元标签对齐。 |
+| `pagel_lambda` | `PagelLambdaResult` 包含按树允许的范围计算的 lambda 拟合值和似然区间，以及似然比检验、拟合诊断和模型汇总。DataFrame 输入可按分类单元标签对齐。 |
 | `phylogenetic_signal_k` | `PhyloSignalResult` 包含 `k`、观测/零模型 PIC 方差、零模型 SD、PIC 方差的秩 p 值、z 分数、对齐性状/tip 标签、有效次数和状态。 |
 | `phylogenetic_contrasts` | `PICResult`：对比值、内部节点 ID、预期距离、局部祖先值、tip 标签、`scaled`/`weighted` |
 
