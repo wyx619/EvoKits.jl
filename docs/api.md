@@ -23,7 +23,8 @@ constructors and [phylogenetic signals](signals.md) for trait analysis.
 | Tree | `tree.tip_labels` is the canonical tip order. Tip positions are `1:tree.ntips`; compact node IDs are `1:tree.nnodes`. |
 | Community matrix | Rows are sites, columns are species. Without `tip_labels`, columns follow tree-tip order. With it, labels describe input columns and those columns are aligned to the tree. Direct matrix calls require all tree tips. |
 | `CommunityData` | Species align by name; omitted tree species receive zero columns. Unknown species fail, including all-zero columns. Site order is preserved. |
-| Trait vector | Follows tree-tip order unless `tip_labels` describes a different input order. |
+| Trait vector | Uses tree-tip order. K and PIC also accept `tip_labels` to align a different input order. |
+| Trait table | `align_traits_to_tree`, `pagel_lambda` and `phylo_d` use `taxon_col` to align rows by tip label. |
 | Site result | Vectors and matrix axes retain input site order unless an explicit subset is requested. |
 
 Community values must be finite nonnegative real numbers. Positive values
@@ -42,8 +43,8 @@ and the [distance-context contract](community_distances.md#distances-between-com
 | --- | --- | --- |
 | `comdist` | `n×n` mean cross-species distances; diagonal includes zero self-distances and is generally nonzero | Vector in request order |
 | `comdistnt` | `n×n` symmetric nearest-taxon means; nonempty diagonal zero by default; exclusion gives within-site nearest-other-species means | Vector in request order |
-| `unifrac` | `n×n` branch dissimilarities; diagonal zero | Use `phylobeta` for selected beta pairs |
-| `phylosor` | `n×n` branch similarities; diagonal one for positive PD, zero for zero PD | Use `phylobeta` for selected beta pairs |
+| `unifrac` | `n×n` branch dissimilarities. The diagonal is zero. | Jaccard `phylobeta` total when the branch union has positive length |
+| `phylosor` | `n×n` branch similarities. The diagonal is one for positive PD and zero for zero PD. | One minus Sørensen `phylobeta` total when the denominator is positive |
 | `beta_diss`, `phylobeta` | Three symmetric `n×n` component arrays | Three vectors in request order |
 | `phylobeta_ses` | Symmetric observed/null/SES arrays | Vectors in request order |
 | `mean_dist` | Symmetric distances and finite-observation counts | Vectors in request order |
@@ -71,6 +72,7 @@ empty sites and all-zero species on [reconstruction](community_input.md#export-a
 | `psr`, `pse`, `psc` | Named tuples | Metric array and `richness`; PSR also returns `variance` |
 | `psd` | Named tuple | `psv`, `var_psv`, `psc`, `psr`, `var_psr`, `pse`, `richness` |
 | `expected_pd`, `pd_variance` | `ExpectedPDResult` | `richness`, `expected_pd`, `variance_pd`, `upper_bound` |
+| `edge_abundance_distribution`, `ead` | Named tuple | `num_children` counts descendant tips. `edge_length` holds branch lengths. Both use tree edge order. |
 | `raoD` | `RaoDResult` | Within-site `Dkk`, pairwise `Dkl`/`H`, pooled `total`, `alpha`, `beta`, `Fst` |
 | `pd_calc` | Scalar for tree/tip subset; named tuple for communities | `pd`, `richness`, normalized `variant` |
 | `pd_bootstrap` | Vector for tree/richness; `PDBootstrapResult` for communities | `observed`, sites × reps `replicates`, `richness` |
@@ -169,3 +171,10 @@ SES zero-SD behavior and lower-tail p-value denominators are specified in
 nonnegative symmetric distances with zero diagonal; see [regionalization](regionalization.md).
 PhyloSor is a similarity, comdist diagonals are generally nonzero, and SES
 z scores are not dissimilarity inputs.
+
+### Information criteria
+
+`compute_aic(loglik, k)` uses `2*k - 2*loglik` for `k` fitted parameters.
+`compute_aicc(loglik, k, n)` adds `2*k*(k+1)/(n-k-1)` and returns
+`Inf` when `n <= k+1`. `compute_bic(loglik, k, n)` uses
+`k*log(n) - 2*loglik` and requires `n > 0`.

@@ -6,11 +6,13 @@
 
 ## 从这里开始
 
+先在当前 Julia 项目中安装 EvoKits。运行含 `using DataFrames` 的示例前，在同一项目中执行 `using Pkg` 和 `Pkg.add("DataFrames")`。
+
 群落分析建议先阅读[输入与标签](community_input_zh.md)，再选择[多样性或 beta 指标](community_zh.md)，最后用[分区与排序](regionalization_zh.md)解释完整距离矩阵。[项目快速示例](../README_zh.md#快速开始)展示了这条分析路径。
 
 | 分析任务 | 指南 |
 | --- | --- |
-| 读写、查询、修剪或补全树，读取/抽样后验树，时间切片 | [树操作](trees_zh.md) |
+| 读写、查询、修剪或补全树，计算树指标，读取或抽样后验树，时间切片 | [树操作](trees_zh.md) |
 | 导入矩阵/长表，对齐物种，导出数据，选择复用上下文 | [群落输入](community_input_zh.md) |
 | PD、特有性、多样性矩、Rao 分解，两两/多群落 beta | [群落多样性](community_zh.md) |
 | 平均/最近分类单元距离、分支重叠、指定群落对 | [群落距离](community_distances_zh.md) |

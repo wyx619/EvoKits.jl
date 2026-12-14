@@ -9,7 +9,7 @@ EDGE/EDGE2 得分、灭绝概率、指标热点/冷点筛选与数值分级。
 以下示例使用这棵四物种树：
 
 ```julia
-using EvoKits
+using EvoKits, Random
 
 tree = mktempdir() do dir
     path = joinpath(dir, "example.nwk")
@@ -55,9 +55,20 @@ edge2.pd         # 系统发育多样性总量
 edge2.epd_loss   # 预期 PD 损失
 ```
 
-参考实现中的字段拼写 `EDGE`、`ED`、`TBL`、`PD` 和 `ePDloss` 仍可作为兼容属性使用。灭绝概率必须是 `(0, 1]` 内的有限值，并按树 tip 顺序排列。
+`Edge2Result` 的 `pext` 和 `tbl` 按树 tip 顺序保存灭绝概率与末端枝长。每条分支的贡献为枝长乘以后代物种灭绝概率的乘积。`edge` 汇总各 tip 到根路径上的贡献，`ed` 再除以该 tip 的灭绝概率，`epd_loss` 汇总整棵树的分支贡献。灭绝概率须为 `(0, 1]` 内的有限值，枝长须有限且非负。`EDGE`、`ED`、`TBL`、`PD` 和 `ePDloss` 也可用作字段别名。
 
-基于类别的工作流可使用 `PextDistribution`、`calc_pext_distribution`、`load_pext_distribution_csv` 和 `sample_pext`。`reorder_pext_to_tree` 会先验证物种覆盖情况，再按树顺序返回概率。
+```julia
+# 示例校准值与输入表的物种顺序。
+distribution = PextDistribution(["LC", "NT", "VU", "EN", "CR"],
+    [0.05, 0.10, 0.25, 0.50, 0.90])
+species = ["C", "A", "D", "B"]
+draw = sample_pext(["NT", "LC", "CR", "VU"], distribution; rng = MersenneTwister(42))
+ordered = reorder_pext_to_tree(tree, species, draw)
+edge2_mod(tree, ordered)
+adjusted = score_adjust(ordered, distribution, 1.0)
+```
+
+现有校准表可用 `load_pext_distribution_csv(path)` 读取，CSV 需含 `RL.cat` 和 `pext` 两列。也可用 `calc_pext_distribution(; rng)` 生成校准分布。抽样要求 LC 到 CR 的每个等级都有样本。`reorder_pext_to_tree` 会拒绝重名和缺少树 tip 的输入。`score_adjust` 按校准分布调整指定的等级步数，返回原输入顺序的概率。
 
 ## 热点与冷点
 

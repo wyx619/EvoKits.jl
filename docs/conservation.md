@@ -9,7 +9,7 @@ EDGE/EDGE2 scores, extinction probabilities, metric tail selection and value cla
 The example below uses this four-tip tree:
 
 ```julia
-using EvoKits
+using EvoKits, Random
 
 tree = mktempdir() do dir
     path = joinpath(dir, "example.nwk")
@@ -68,14 +68,31 @@ edge2.pd         # total phylogenetic diversity
 edge2.epd_loss   # expected PD loss
 ```
 
-The reference field spellings `EDGE`, `ED`, `TBL`, `PD`, and `ePDloss` remain
-available as compatibility properties. Extinction probabilities must be
-finite values in `(0, 1]` and must follow the tree tip order.
+`Edge2Result` stores tip-ordered probabilities in `pext` and terminal branch
+lengths in `tbl`. Each branch contributes its length times the product of
+its descendant tips' extinction probabilities. `edge` sums those contributions
+along each tip's root path, `ed` divides that sum by the tip's probability,
+and `epd_loss` sums the whole tree's branch contributions. Use finite
+probabilities in `(0, 1]` and a tree with finite nonnegative branch lengths.
+The aliases `EDGE`, `ED`, `TBL`, `PD` and `ePDloss` are also available.
 
-For category-based workflows, use `PextDistribution`,
-`calc_pext_distribution`, `load_pext_distribution_csv`, and `sample_pext`.
-`reorder_pext_to_tree` validates species coverage before returning values in
-tree order.
+```julia
+# Illustrative category calibration and labels in input-table order.
+distribution = PextDistribution(["LC", "NT", "VU", "EN", "CR"],
+    [0.05, 0.10, 0.25, 0.50, 0.90])
+species = ["C", "A", "D", "B"]
+draw = sample_pext(["NT", "LC", "CR", "VU"], distribution; rng = MersenneTwister(42))
+ordered = reorder_pext_to_tree(tree, species, draw)
+edge2_mod(tree, ordered)
+adjusted = score_adjust(ordered, distribution, 1.0)
+```
+
+Load an existing calibration with `load_pext_distribution_csv(path)` from
+the `RL.cat` and `pext` columns, or generate one with
+`calc_pext_distribution(; rng)`. Sampling requires a pool for each
+category from LC through CR. `reorder_pext_to_tree` rejects duplicate species
+and missing tree tips. `score_adjust` shifts probabilities by the specified
+number of calibrated category steps and preserves input order.
 
 ## Hotspots and coldspots
 

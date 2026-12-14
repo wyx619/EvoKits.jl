@@ -114,9 +114,13 @@ Both use presence, preserve row order and return complete matrices.
 UniFrac returns zero when the combined branch length is zero; a zero-PD site
 versus a positive-PD site gives one. PhyloSor gives one on a positive-PD site's
 diagonal and zero whenever its denominator is zero, including empty and
-zero-PD sites. See [matrix semantics](api.md#matrix-semantics)
-for zero-denominator behavior. Use `phylobeta` when turnover/nestedness
-decomposition or selected branch-overlap pairs are needed.
+zero-PD sites.
+
+For selected pairs with a positive denominator, `phylobeta` with
+`index_family=:jaccard` gives UniFrac in `total`. With
+`index_family=:sorensen`, use `1 .- total` for PhyloSor similarity.
+When both sites have zero PD, `phylobeta` returns NaN for those pairs.
+Use the zero-denominator rule above when converting the result.
 
 ```julia
 unifrac(data, tree)

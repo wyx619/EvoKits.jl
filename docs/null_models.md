@@ -51,7 +51,10 @@ at their tree-tip positions; zero-weight null tips remain MNTD candidates.
 Means/SDs use finite null draws. With none, mean/SD/z are NaN; with one, SD/z
 are NaN; zero SD also gives NaN z. The lower-tail mid-rank score is
 `(1 + count(null < observed) + 0.5*count(null == observed))/(runs + 1)`.
-Nonfinite draws add no rank count. It is not a two-sided p-value.
+Nonfinite draws add no rank count. When the observed value is undefined or
+every draw is invalid, the rank stays at one and the reported value is
+`1/(runs+1)`. Interpret the lower-tail score only with a defined observation
+and usable null draws.
 
 ## Choose a null model
 
@@ -89,12 +92,13 @@ result.nti
 result.status   # :ok or :null_sd_zero
 ```
 
-The pool is sampled without replacement at the observed richness. Both tip
-labels and tip positions (`1:tree.ntips`) are accepted. `nri_nti` uses a stable
-random generator and a local virtual-tree MPD/MNTD calculation; it does not
-assume a global species pool or retain all null replicates in memory. The
-reference field names `NRI`, `NTI`, `MPD_obs`, and `MNTD_obs` are also available
-as compatibility properties.
+The pool is sampled without replacement at the observed richness. Use tip
+labels or positions (`1:tree.ntips`). The observation must be a subset of the
+pool, with at least two tips and at least two draws (`nreps`).
+`NriNtiResult` contains the two indices, observed and null distance summaries
+and the effective seed. A zero null SD gives NaN for that index and
+`status=:null_sd_zero`. The aliases `NRI`, `NTI`, `MPD_obs` and `MNTD_obs`
+are also available.
 
 For a batch of spatial grids, pass `grid_id` so the global seed is stably
 derived per grid, independent of processing order:
@@ -107,8 +111,10 @@ result = nri_nti(tree, pool, observed;
 )
 ```
 
-The effective derived seed is stored in `result.seed`. Do not combine `grid_id`
-with an explicit `rng`; an injected RNG already defines the random stream.
+The effective seed is stored in `result.seed`.
+`stable_grid_seed(seed, grid_id)` derives the same `UInt64` seed from a
+nonnegative base seed and a string ID. Supply `grid_id` only when the function
+initializes the RNG.
 
 For many grids, `nri_nti_table` accepts two standard delimited long tables with
 the columns `grid_id,species`: one local-pool table and one

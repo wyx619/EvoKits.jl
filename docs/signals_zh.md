@@ -52,7 +52,9 @@ lambda_result = pagel_lambda(
 )
 ```
 
-`root_model` 的 `:random` 和 `:fixed` 都使用同一个 GLS 截距拟合。`max_iterations` 与 `rel_tol` 控制优化，`profile_points` 设置定位似然区间交点的网格。可用 `align_traits_to_tree` 单独对齐向量或表格。
+`root_model` 的 `:random` 和 `:fixed` 都使用同一个 GLS 截距拟合。`max_iterations` 与 `rel_tol` 控制优化，`profile_points` 设置定位似然区间交点的网格。
+
+`align_traits_to_tree(tree, table; taxon_col=:species, trait_cols=:body_size)` 按 tip 标签对齐表格。每个树 tip 必须有对应行，表中多余物种会被忽略，重复标签会报错。选择单个性状返回向量，选择多个性状返回 tip × 性状矩阵。多性状允许以 `NaN` 表示缺失，每行每列至少有一个观测值。直接传入向量或矩阵时，输入须已按 `tree.tip_labels` 排列。
 
 ### 系统发育 K（PhyloK）
 
@@ -118,6 +120,8 @@ d.mean_random
 d.mean_brownian
 ```
 
-性状必须恰好包含两个有限状态，且不能有缺失值；支持字符串状态和 `Bool`。对于 DataFrame，可使用 `phylo_d(tree, data, :trait; taxon_col = :species)` 按 tip 标签对齐数据。`random_weights` 可为随机零模型指定加权抽样概率。设置 `store_nodal_values = true` 可保留各次置换的节点值矩阵；默认不保留，以降低大型分析的内存占用。兼容属性 `D`、`DEstimate`、`Pval1`、`Pval0`、`Parameters`、`Permutations` 和 `NodalVals` 对应原始 caper 结果名称。
+树枝长须有限且为正，内部节点至少有两个子节点。性状须恰有两个状态且无缺失值。向量支持有限数值、`Bool` 和字符串，表格列须能转换为数值。使用 `phylo_d(tree, data, :trait; taxon_col=:species)` 按 tip 标签对齐表格。`random_weights` 按树 tip 顺序指定随机零模型的抽样权重。
 
-对于支系分析，`phylo_d_subset` 将相同计算应用于经过筛选的内部支系，并为每个支系返回一行汇总。
+`PhyloDResult` 的 `p_random` 是随机模拟变化量严格小于观测值的比例，`p_brownian` 是布朗运动模拟变化量严格大于观测值的比例。设置 `store_nodal_values=true` 可保留每次模拟的节点值矩阵。兼容属性 `D`、`DEstimate`、`Pval1`、`Pval0`、`Parameters`、`Permutations` 和 `NodalVals` 对应 caper 的字段名。
+
+`phylo_d_subset` 通过 `min_tips`、`max_tips`、`min_nodes` 和 `max_nodes` 筛选内部支系。`PhyloDSubsetResult` 用 `tip_sets`、`d`、`raw` 等并列数组返回结果。只有一个状态的支系仍会保留，统计量为 `NaN`，对应的 `raw` 为 `nothing`。

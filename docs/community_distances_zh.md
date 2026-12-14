@@ -71,7 +71,9 @@ fixed_nearest = comdistnt(fixed_context; abundance_weighted=true,
 
 `unifrac(data, tree)` 返回非加权分支距离；`phylosor(data, tree)` 返回相似度 `2*shared_PD/(PD1+PD2)`。两者按存在信息计算、保留行序，返回完整矩阵。
 
-UniFrac 在分支并集总长为零时返回零，零 PD 群落与正 PD 群落之间为一。PhyloSor 对正 PD 群落的对角线返回一，分母为零时返回零，包含空群落和零 PD 群落。零分母规则见[矩阵语义](api_zh.md#矩阵语义)。需要周转/嵌套分解或指定分支重叠群落对时，使用 `phylobeta`。
+UniFrac 在分支并集总长为零时返回零，零 PD 群落与正 PD 群落之间为一。PhyloSor 对正 PD 群落的对角线返回一，分母为零时返回零，包含空群落和零 PD 群落。
+
+需要指定群落对时，可用 `phylobeta`。分母为正时，`index_family=:jaccard` 的 `total` 等于 UniFrac，`index_family=:sorensen` 的 `1 .- total` 等于 PhyloSor 相似度。两群落 PD 均为零时，`phylobeta` 返回 `NaN`，换算时按前段的零分母规则处理。
 
 ```julia
 unifrac(data, tree)

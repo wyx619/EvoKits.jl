@@ -71,9 +71,9 @@ evaluation.reason
 
 `PhyloregionContext` 保存原始距离的压缩快照、标签和完整聚类树，修改原输入不影响快照；上下文内部数组应只读。重复切分时只需准备一次；`cutree` 仅返回归属，`phyloregion(ctx; k)` 还计算区域汇总。
 
-`select_linkage` 也可接完整距离矩阵或 beta 结果，可用 `methods=(:average,:complete,:single)` 限定方法。它比较原距离与各群落对首次合并高度的相关性，分数越大表示距离保留越好，不代表生态解释必然正确。常量距离/高度和仅一个群落对的相关性为 NaN；全部未定义时 `best_method=nothing`。不构建完整 cophenetic 矩阵；上下文输入对相同方法复用已有树。
+`select_linkage` 返回 `LinkageSelectionResult`，也可接完整距离矩阵或 beta 结果。可用 `methods=(:average,:complete,:single)` 限定方法。它比较原距离与各群落对首次合并高度的相关性，分数越大表示距离保留越好，不代表生态解释必然正确。常量距离或高度、仅有一个群落对时，相关性为 NaN。全部未定义时 `best_method=nothing`。上下文输入对相同方法复用已有树。
 
-`optimal_phyloregion` 也可接完整距离矩阵或 beta 结果，只构建一次树；`k` 是评估上限，默认 `min(n,20)`。簇内 WSS 为该簇无序群落对的距离平方和除以群落数，TSS 对全体群落计算，BSS=TSS−WSS，`ev=BSS/TSS`。对非欧氏差异，这些是距离评分，EV 可能不单调或超出 [0,1]。
+`optimal_phyloregion` 返回 `OptimalPhyloregionResult`，也可从完整距离矩阵或 beta 结果构建聚类树。`k` 是评估上限，默认 `min(n,20)`。簇内 WSS 为该簇无序群落对的距离平方和除以群落数，TSS 对全体群落计算，BSS=TSS−WSS，`ev=BSS/TSS`。对非欧氏差异，这些是距离评分，EV 可能不单调或超出 [0,1]。
 
 建议 k 遵循本地 phyloregion 的阈值规则：先按降序尝试 `ev_thresholds=(0.95,0.9,0.8,0.75,0.67,0.5,0.33)`，再按升序尝试 `inc_thresholds=(0.01,0.05,0.1)`。分别找首个达到解释率阈值的 k、首个下一步增量足够小的 k，对首个成功阈值组合推荐两者较大值；容差为 `10^(-precision)`，默认 precision=3，评估末端 k 无下一步增量。这是阈值启发式。阈值不满足或全零离差时返回 `optimal_k=nothing` 及完整表，`reason` 分别为 `:thresholds_not_met`、`:zero_dispersion`。平方和按原始距离平方单位输出，可能溢出/下溢；EV 和判断使用归一化距离避免该溢出。
 
@@ -84,9 +84,9 @@ evaluation.reason
 `fitgom` 接收群落矩阵或 `CommunityData`，拟合固定 `k` 个潜在区域。一个群落可以同时具有多个区域的组成特征：`omega` 给出混合权重，`theta` 给出各区域的物种组成概率。权重表达组成混合程度，不是分类正确的置信度。
 
 ```julia
-using StableRNGs
+using Random
 
-gom = fitgom(regional_data; k = 2, nstart = 5, rng = StableRNG(42))
+gom = fitgom(regional_data; k = 2, nstart = 5, rng = MersenneTwister(42))
 gom.omega                 # 群落 × 区域，每行和为一
 gom.theta                 # 物种 × 区域，每列和为一
 gom.membership            # 每个群落首个最大权重所属区域

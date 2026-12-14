@@ -68,9 +68,10 @@ mapping are separate operations.
 ## Mixed traits and functional beta
 
 `functional_groups` clusters numeric and categorical species traits using
-k-prototypes. `collapse_traits` aggregates a community by that reusable mapping;
-`functional_beta` applies the existing Sørensen or Jaccard decomposition to
-presence of the resulting functional groups.
+k-prototypes and returns a reusable `FunctionalGroupingResult`.
+`collapse_traits` aggregates a community by that mapping.
+`functional_beta` applies Sørensen or Jaccard decomposition to group presence.
+Its `FunctionalBetaResult` contains `community`, `grouping` and `beta`.
 
 ```julia
 using EvoKits, DataFrames, SparseArrays, Random

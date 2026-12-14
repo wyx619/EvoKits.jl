@@ -37,7 +37,7 @@ beta_diss(grouped) # 分组后的 CommunityData 可直接用于分类指标
 
 ## 混合性状与功能 beta
 
-`functional_groups` 根据数值与类别性状，通过 k-prototypes 将物种分为 `k` 组；`collapse_traits` 将群落按该映射聚合；`functional_beta` 对功能组的存在/缺失计算 Sørensen 或 Jaccard beta 分解。
+`functional_groups` 通过 k-prototypes 按数值与类别性状将物种分为 `k` 组，返回可复用的 `FunctionalGroupingResult`。`collapse_traits` 按该映射聚合群落。`functional_beta` 对功能组的存在状态计算 Sørensen 或 Jaccard beta 分解，返回的 `FunctionalBetaResult` 含 `community`、`grouping` 和 `beta`。
 
 ```julia
 using EvoKits, DataFrames, SparseArrays, Random

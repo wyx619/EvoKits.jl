@@ -19,7 +19,8 @@
 | 树 | `tree.tip_labels` 为标准 tip 顺序。tip 位置为 `1:tree.ntips`，紧凑节点 ID 为 `1:tree.nnodes`。 |
 | 群落矩阵 | 行为群落、列为物种。省略 `tip_labels` 时按树 tip 顺序；提供时描述输入列序，再按树对齐。直接矩阵调用须包含全部树 tips。 |
 | `CommunityData` | 按物种名对齐，缺少的树物种补零；未知物种报错，即使对应列全零。群落顺序保持不变。 |
-| 性状向量 | 默认按树 tip 顺序；`tip_labels` 可描述另一种输入顺序。 |
+| 性状向量 | 按树 tip 顺序。K 和 PIC 还接受 `tip_labels` 来对齐不同的输入顺序。 |
+| 性状表 | `align_traits_to_tree`、`pagel_lambda` 和 `phylo_d` 可通过 `taxon_col` 按 tip 标签对齐行。 |
 | 群落结果 | 向量和矩阵轴保持输入群落顺序；显式选取子集时按请求顺序。 |
 
 群落值须为有限非负实数。正值表示存在；丰度加权方法使用其大小。标签须唯一且非空，整数标识符转为字符串。`tree.tipname_to_id` 用于按标签查找；节点 ID 不等于 tip 位置。
@@ -32,8 +33,8 @@
 | --- | --- | --- |
 | `comdist` | `n×n` 跨群落物种对距离均值；对角线包含同种零距离，通常不为零 | 按请求顺序的向量 |
 | `comdistnt` | `n×n` 对称最近分类单元均值；默认非空对角线为零，排除同种时为群落内到其他物种的最近距离均值 | 按请求顺序的向量 |
-| `unifrac` | `n×n` 分支差异矩阵，对角线为零 | 指定 beta 对可用 `phylobeta` |
-| `phylosor` | `n×n` 分支相似度；正 PD 群落对角线为一，零 PD 为零 | 指定 beta 对可用 `phylobeta` |
+| `unifrac` | `n×n` 分支差异矩阵，对角线为零 | 分支并集长度为正时取 Jaccard `phylobeta` 的 `total` |
+| `phylosor` | `n×n` 分支相似度矩阵，正 PD 群落对角线为一，零 PD 为零 | 分母为正时取一减 Sørensen `phylobeta` 的 `total` |
 | `beta_diss`、`phylobeta` | 三份对称 `n×n` 成分数组 | 三份按请求顺序的向量 |
 | `phylobeta_ses` | 对称的观测、零模型及 SES 数组 | 按请求顺序的向量 |
 | `mean_dist` | 对称的距离及有限观测次数 | 按请求顺序的向量 |
@@ -54,6 +55,7 @@
 | `psr`、`pse`、`psc` | 命名元组 | 相应指标数组及 `richness`；PSR 还包含 `variance` |
 | `psd` | 命名元组 | `psv`、`var_psv`、`psc`、`psr`、`var_psr`、`pse`、`richness` |
 | `expected_pd`、`pd_variance` | `ExpectedPDResult` | `richness`、`expected_pd`、`variance_pd`、`upper_bound` |
+| `edge_abundance_distribution`、`ead` | 命名元组 | `num_children` 是后代 tip 数，`edge_length` 是枝长，两者按树边序排列。 |
 | `raoD` | `RaoDResult` | 群落内 `Dkk`、群落对 `Dkl`/`H`、合并 `total`、`alpha`、`beta`、`Fst` |
 | `pd_calc` | 树/tip 子集返回标量；群落返回命名元组 | `pd`、`richness`、规范化 `variant` |
 | `pd_bootstrap` | 树/丰富度返回向量；群落返回 `PDBootstrapResult` | `observed`、群落 × 重复次数的 `replicates`、`richness` |
@@ -121,3 +123,7 @@ K 打乱 tip 性状，默认 RNG 为 `StableRNG(20260713)`。PIC 要求严格二
 | 随机化方法 | 显式传入 `AbstractRNG` 以复现；`nri_nti` 也接受稳定种子。不同函数的默认 RNG 不完全相同。 |
 
 SES 零 SD 和下尾 p 值分母见[零模型](null_models_zh.md)。聚类/NMDS 要求完整、有限、非负、对称且对角线为零的距离，见[分区](regionalization_zh.md)。PhyloSor 为相似度，comdist 的对角线通常非零，SES z 分数也不能直接作为差异输入。
+
+### 信息准则
+
+`compute_aic(loglik, k)` 计算 `2*k - 2*loglik`，其中 `k` 为拟合参数数。`compute_aicc(loglik, k, n)` 加上 `2*k*(k+1)/(n-k-1)`，若 `n <= k+1` 则返回 `Inf`。`compute_bic(loglik, k, n)` 计算 `k*log(n) - 2*loglik`，要求 `n > 0`。

@@ -2,7 +2,7 @@
 
 [文档目录](README_zh.md) · [首页](../README_zh.md) · [English](trees.md)
 
-本页：[读写与查询](#树的读写与拓扑) · [后验树](#后验树流式读取与抽样) · [修剪与映射](#树的修剪与映射) · [树补全](#分类信息辅助的树补全) · [时间切片](#树枝长时间切片)
+本页：[读写与查询](#树的读写与拓扑) · [树指标](#树指标) · [后验树](#后验树流式读取与抽样) · [修剪与映射](#树的修剪与映射) · [树补全](#分类信息辅助的树补全) · [时间切片](#树枝长时间切片)
 
 树的读写、查询、修剪、分类辅助补全、身份映射，以及不同时间深度的枝长切片。
 
@@ -25,17 +25,35 @@ write_tree("binary.nwk", binary_tree)
 `CompactTree` 是 EvoKits 工具的通用输入类型。它缓存拓扑、枝长、遍历顺序和 tip 标签查找信息。`read_tree` 将 Newick 文件直接读取为这种表示。
 转换采用迭代遍历，保留节点、边及从左到右的后序顺序；深梳状树和单分支链的读入不再依赖逐层递归的后序调用。
 
-树查询明确使用紧凑节点 ID、tip 位置或 tip 标签：
+`mrca` 返回紧凑节点 ID。`mrca` 和距离查询默认接收 tip 标签或它在 `tree.tip_labels` 中的位置，传紧凑节点 ID 时指定 `by=:node`。`descendant_tips` 和 `subtree_at_node` 默认接收紧凑节点 ID。
 
 ```julia
-mrca(tree, "A", "B")
+ab = mrca(tree, "A", "B")
 distance(tree, 1, 2)
-pairwise_distance(tree)
-descendant_tips(tree, tree.root; labels = true)
-tree_imbalance(tree; metric = :sackin)
+distance(tree, tree.root, ab; by = :node)
+pairwise_distance(tree; tips = ["A", "C"])
+descendant_tips(tree, ab; labels = true)
+subtree_at_node(tree, ab)
 ```
 
-加权距离使用枝长；设置 `weighted = false` 可改为计算边数。`distance`、`pairwise_distance` 和 `distances_to_tip` 在根深度相减会丢失精度时，累加原始分支段，保留长共有枝下的短距离。树源码按查询、操作、映射和指标分组，文件位置及依赖顺序见[源码组织](development_zh.md)。
+`descendant_tips` 默认返回 tip 位置。`clade_members(tree)` 按内部节点后序返回各支系的 tip 位置向量，设 `include_nodes=true` 时按紧凑节点 ID 索引。`distances_from_root(tree)` 和别名 `node_depths(tree)` 的结果按紧凑节点 ID 排列，`distances_to_tip(tree, "A")` 按 tip 顺序排列。
+
+加权距离使用枝长，`weighted=false` 改为计算边数。`distance`、`pairwise_distance` 和 `distances_to_tip` 在根深度相减会丢失精度时累加原始分支段，保留长共有枝下的短距离。文件位置和加载依赖见[源码组织](development_zh.md)。
+
+## 树指标
+
+`evol_distinct` 返回 `EvolutionaryDistinctivenessResult` 中的 `tip_labels` 和 `scores`。可选 `:equal_splits`（默认）和 `:fair_proportion`。`evol_distinct_dataframe` 输出 `Species` 和 `w` 两列。`tree_imbalance` 支持 `:sackin`、`:colless`、`:colless_normalized` 和 `:blum`。
+
+```julia
+ed = evol_distinct(tree; type = :fair_proportion)
+ed.scores
+tree_imbalance(tree; metric = :sackin)
+gamma_statistic(tree)
+ltt = lineages_through_time(tree; times = [0.0, 1.0, 2.0])
+ltt.lineages_at_query  # [2, 4, 4]
+```
+
+`gamma_statistic` 和 `lineages_through_time` 要求超度量树。`LineageThroughTimeResult` 给出从根开始计时的分支事件和谱系数。查询时间正好落在分支事件时，`lineages_at_query` 计入该时刻的全部分支。
 
 ## 后验树流式读取与抽样
 
@@ -110,7 +128,11 @@ ape_edges = ape_edge_matrix(pruned; map = ref)
 signature = phylo_edge_signature(pruned, 1; map = ref)
 ```
 
-`PhyloRef` 提供稳定的节点和边身份标识，包括 `CompactTree` ID 与 R/ape 编号之间的转换。映射表和签名方便在不同工具及运行环境之间比较树结果。
+`PhyloRef` 应与构建它的树一起使用。`ape_node_id` / `compact_node_id` 与 `ape_edge_id` / `compact_edge_id` 双向转换 `CompactTree` ID 和 ape 编号。边编号转换须使用相同的 `order`，可选 `:cladewise`（默认）或 `:postorder`。
+
+`phylo_node_anchor` 返回能通过 MRCA 定位节点的 tip 标签对，`phylo_branch_anchor` 返回边的子节点锚点。`phylo_edge_signatures` 记录多条边各自排序后的后代标签，`phylo_edges_from_signatures` 可在支系匹配且签名唯一的树上查回边编号。分隔符应选 tip 标签中未使用的字符。
+
+`attach_ape_node_map(df, tree; node_col=:node_id)` 和 `attach_ape_edge_map(df, tree; edge_col=:edge_id, order=:postorder)` 复制含紧凑 ID 的表格并附加映射列。
 
 ## 分类信息辅助的树补全
 

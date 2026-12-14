@@ -74,7 +74,13 @@ lambda_result = pagel_lambda(
 `root_model` accepts `:random` and `:fixed` as names for the same GLS
 intercept fit. `max_iterations` and `rel_tol` control optimization.
 `profile_points` sets the grid for locating likelihood interval crossings.
-Use `align_traits_to_tree` to reorder a vector or table before model fitting.
+Use `align_traits_to_tree(tree, table; taxon_col=:species, trait_cols=:body_size)`
+to align a table by tip label. It requires one row for every tree tip, ignores
+extra taxa and rejects duplicate labels. A single selected trait returns a
+vector. Multiple traits return a tips-by-traits matrix with `NaN` for missing
+entries, provided each row and column has an observation. Plain vectors and
+matrices are validated in their supplied order and must already follow
+`tree.tip_labels`.
 
 ### Phylogenetic K (PhyloK)
 
@@ -156,15 +162,23 @@ d.mean_random
 d.mean_brownian
 ```
 
-The trait must contain exactly two finite states and no missing values. String
-states and `Bool` values are accepted. For a DataFrame, use
-`phylo_d(tree, data, :trait; taxon_col = :species)` to align rows by tip
-labels. `random_weights` optionally supplies weighted sampling probabilities
-for the random null model. Set `store_nodal_values = true` to retain the
+Use a tree with finite positive branch lengths and at least two children per
+internal node. The trait must contain exactly two states. Vectors accept
+finite numbers, `Bool` or strings. Table columns must contain values that
+can be converted to numbers. Use `phylo_d(tree, data, :trait; taxon_col=:species)`
+to align table rows by tip label. Missing values are rejected.
+`random_weights` supplies sampling weights for the random null in tree tip order.
+
+`PhyloDResult` reports the fraction of randomized changes below the observed
+change as `p_random` and the fraction of Brownian changes above it as
+`p_brownian`. Both comparisons use strict inequalities. Set
+`store_nodal_values=true` to retain the
 permutation-by-node nodal value matrices; they are omitted by default to keep
 large analyses memory-efficient. Compatibility properties `D`, `DEstimate`,
 `Pval1`, `Pval0`, `Parameters`, `Permutations`, and `NodalVals` mirror the
 original caper result names.
 
-For clade-wise analyses, `phylo_d_subset` applies the same calculation to
-filtered internal clades and returns one summary row per clade.
+For clade-wise analyses, `phylo_d_subset` filters internal clades by
+`min_tips`, `max_tips`, `min_nodes` and `max_nodes`. The
+`PhyloDSubsetResult` contains parallel arrays such as `tip_sets`, `d` and
+`raw`. A single-state clade has `NaN` statistics and `nothing` in `raw`.

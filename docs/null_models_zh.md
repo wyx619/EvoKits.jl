@@ -39,7 +39,7 @@ mntd_effect.mntd_nti           # mntd_obs_z 的相反数
 
 `z = (观测值 - 零模型均值)/零模型SD`。空群落 MPD/MNTD 为 `NaN`；单物种群落也为 `NaN`，但有正质量的加权 MPD 为零。PD 遵循[根与单物种规则](api_zh.md#边界情况)。丰度加权 MPD/MNTD 随机化存在状态，将原丰度固定在树 tip 位置；零权重随机物种仍为 MNTD 候选。
 
-均值/SD 仅使用有限随机值：无有效值时均值/SD/z 为 `NaN`，只有一个时 SD/z 为 `NaN`，零 SD 也给出 `NaN` z。下尾中秩分数为 `(1 + 小于观测值的次数 + 0.5*相等次数)/(runs + 1)`；非有限值不增加秩计数。这不是双尾 p 值。
+均值和 SD 仅使用有限随机值。无有效值时均值、SD 和 z 为 `NaN`，只有一个有效值或 SD 为零时 z 为 `NaN`。下尾中秩分数为 `(1 + 小于观测值的次数 + 0.5*相等次数)/(runs + 1)`，非有限值不增加秩计数。若观测未定义或随机值均无效，秩仍为一，字段返回 `1/(runs+1)`。解读分数前应确认观测值有效且存在可用的零模型结果。
 
 ## 选择零模型
 
@@ -69,7 +69,7 @@ result.nti
 result.status   # :ok 或 :null_sd_zero
 ```
 
-零模型从物种池中无放回抽取与观测群落物种数相同的物种。支持 tip 标签和 tip 位置（`1:tree.ntips`）。`nri_nti` 使用稳定随机数生成器和局部虚拟树计算 MPD/MNTD，不假设全球物种池，也不在内存中保存全部零模型重复结果。兼容属性还包括 `NRI`、`NTI`、`MPD_obs` 和 `MNTD_obs`。
+零模型从物种池中无放回抽取与观测群落物种数相同的物种。支持 tip 标签和 tip 位置（`1:tree.ntips`）。观测群落须为物种池的子集，至少有两个 tip，`nreps` 至少为二。`NriNtiResult` 包含两项指数、观测与零模型距离汇总及实际种子。零模型 SD 为零时对应指数为 `NaN`，状态为 `:null_sd_zero`。`NRI`、`NTI`、`MPD_obs` 和 `MNTD_obs` 是可用的字段别名。
 
 批量分析空间网格时，可传入 `grid_id`，使每个网格的随机种子由全局种子稳定派生，不受处理顺序影响：
 
@@ -81,7 +81,7 @@ result = nri_nti(tree, pool, observed;
 )
 ```
 
-派生后的实际种子保存在 `result.seed`。不要同时传入 `grid_id` 和显式的 `rng`，因为传入的 RNG 已定义随机数流。
+实际种子保存在 `result.seed`。`stable_grid_seed(seed, grid_id)` 从非负基准种子和字符串 ID 导出同一个 `UInt64` 种子。由函数初始化 RNG 时才传 `grid_id`。
 
 对于大量网格，`nri_nti_table` 接受两张标准分隔长表：一张为本地物种池，一张为观测群落；两表均使用 `grid_id`、`species` 两列。表格可以是 CSV、TSV、TXT 或 CSV.jl 支持的其他分隔格式；需要显式指定制表符时使用 `delim = '\t'`。每个文件中同一网格的记录必须连续。Julia 启动了多个线程时可用 `threaded=true` 并行处理网格。下例临时创建一个网格的输入文件：
 

@@ -7,6 +7,9 @@ example inputs; run code blocks in order within that page.
 
 ## Start here
 
+Install EvoKits in the active Julia project. For examples that import
+`DataFrames`, run `using Pkg` and `Pkg.add("DataFrames")` in that project.
+
 For community analysis, begin with [inputs and labels](community_input.md),
 choose a [diversity or beta metric](community.md), then use
 [regionalization and ordination](regionalization.md) to interpret a complete
@@ -15,7 +18,7 @@ that sequence on a small dataset.
 
 | Task | Guide |
 | --- | --- |
-| Read, query, prune or complete a tree; stream/sample posterior trees; slice time | [Trees](trees.md) |
+| Read, query, prune or complete a tree, compare tree metrics, stream posterior trees or slice time | [Trees](trees.md) |
 | Import a matrix or long table; align species; export data; choose a reusable context | [Community inputs](community_input.md) |
 | Calculate PD, endemism, diversity moments, Rao partition or pairwise/multiple-site beta | [Community diversity](community.md) |
 | Compare average/nearest-taxon distances or branch overlap; request selected pairs | [Community distances](community_distances.md) |

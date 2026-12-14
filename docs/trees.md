@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Home](../README.md) · [简体中文](trees_zh.md)
 
-On this page: [I/O and queries](#tree-io-and-topology) · [Posterior input](#posterior-tree-streams-and-samples) · [Pruning and mapping](#prune-and-map-trees) · [Tree completion](#taxonomy-aided-tree-completion) · [Time slices](#tree-branch-time-slices)
+On this page: [I/O and queries](#tree-io-and-topology) · [Tree metrics](#tree-metrics) · [Posterior input](#posterior-tree-streams-and-samples) · [Pruning and mapping](#prune-and-map-trees) · [Tree completion](#taxonomy-aided-tree-completion) · [Time slices](#tree-branch-time-slices)
 
 Read, query, prune, complete and map trees, or compare branch history at different time depths.
 
@@ -29,22 +29,54 @@ Conversion uses iterative traversals, preserving node/edge order and the
 left-to-right postorder. Deep combs and unary chains can therefore be read
 without a recursive postorder call for each level.
 
-Tree queries use compact node IDs, tip positions, or tip labels explicitly:
+`mrca` returns a compact node ID. By default, `mrca` and the distance
+queries accept tip labels or positions in `tree.tip_labels`. Pass
+`by=:node` with compact node IDs. `descendant_tips` and `subtree_at_node`
+take a compact node ID by default.
 
 ```julia
-mrca(tree, "A", "B")
+ab = mrca(tree, "A", "B")
 distance(tree, 1, 2)
-pairwise_distance(tree)
-descendant_tips(tree, tree.root; labels = true)
-tree_imbalance(tree; metric = :sackin)
+distance(tree, tree.root, ab; by = :node)
+pairwise_distance(tree; tips = ["A", "C"])
+descendant_tips(tree, ab; labels = true)
+subtree_at_node(tree, ab)
 ```
 
-Weighted distances use branch lengths; pass `weighted = false` for edge
+Without `labels=true`, `descendant_tips` returns tip positions.
+`clade_members(tree)` returns a list of tip position vectors in internal
+postorder. With `include_nodes=true`, the lists are indexed by compact node ID.
+`distances_from_root(tree)` and its alias `node_depths(tree)` use compact node
+order. `distances_to_tip(tree, "A")` uses tip order.
+
+Weighted distances use branch lengths. Pass `weighted=false` for edge
 counts. `distance`, `pairwise_distance` and `distances_to_tip` preserve short
 paths below long shared stems by summing original branch segments when
 root-depth subtraction would lose precision. Tree code is grouped into
 queries, operations, mapping and metrics;
 see the [source layout](development.md) for file locations and dependency order.
+
+## Tree metrics
+
+`evol_distinct` returns an `EvolutionaryDistinctivenessResult` with
+`tip_labels` and `scores`. Choose `:equal_splits` (default) or
+`:fair_proportion`. `evol_distinct_dataframe` returns columns `Species`
+and `w`. `tree_imbalance` supports `:sackin`, `:colless`,
+`:colless_normalized` and `:blum`.
+
+```julia
+ed = evol_distinct(tree; type = :fair_proportion)
+ed.scores
+tree_imbalance(tree; metric = :sackin)
+gamma_statistic(tree)
+ltt = lineages_through_time(tree; times = [0.0, 1.0, 2.0])
+ltt.lineages_at_query  # [2, 4, 4]
+```
+
+`gamma_statistic` and `lineages_through_time` require an ultrametric tree.
+The `LineageThroughTimeResult` reports event times and lineage counts counted
+from the root. At a branching time, `lineages_at_query` includes all events
+at that time.
 
 ## Posterior tree streams and samples
 
@@ -149,9 +181,20 @@ ape_edges = ape_edge_matrix(pruned; map = ref)
 signature = phylo_edge_signature(pruned, 1; map = ref)
 ```
 
-`PhyloRef` provides stable node and edge identities, including conversions
-between `CompactTree` IDs and R/ape numbering. Its tables and signatures make
-tree results easier to compare across tools and runtimes.
+Reuse a `PhyloRef` with the tree that produced it. Convert IDs between
+`CompactTree` and ape with `ape_node_id` / `compact_node_id` and
+`ape_edge_id` / `compact_edge_id`. For edges use the same `order` in both
+directions, either `:cladewise` (default) or `:postorder`.
+
+`phylo_node_anchor` gives tip labels identifying a node by MRCA.
+`phylo_branch_anchor` gives the anchor for an edge's child node.
+`phylo_edge_signatures` records sorted descendant labels for several edges.
+`phylo_edges_from_signatures` resolves them on a tree with matching clades
+and unique signatures. Choose a separator absent from your tip labels.
+
+`attach_ape_node_map(df, tree; node_col=:node_id)` and
+`attach_ape_edge_map(df, tree; edge_col=:edge_id, order=:postorder)` append
+mapping columns to a copy of a table of compact IDs.
 
 ## Taxonomy-aided tree completion
 

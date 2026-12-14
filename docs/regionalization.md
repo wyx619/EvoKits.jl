@@ -99,7 +99,8 @@ input changes do not affect it. Treat context arrays as read-only. Preparation
 is worthwhile when making several cuts. Repeated `cutree` calls return only
 memberships; `phyloregion(ctx; k)` also calculates regional summaries.
 
-`select_linkage` also accepts a distance matrix or full beta result. Restrict
+`select_linkage` returns a `LinkageSelectionResult` and also accepts a
+distance matrix or full beta result. Restrict
 methods with, for example, `methods=(:average, :complete, :single)`. It compares
 original distances with the height where each pair first joins the tree.
 Larger correlation means better distance preservation, not ecological
@@ -107,8 +108,9 @@ correctness. Constant distances/heights and a single pair give NaN; if all
 scores are undefined, `best_method` is `nothing`. No full cophenetic matrix is
 allocated. With a context, its existing tree is reused for the matching method.
 
-`optimal_phyloregion` also accepts a distance matrix or full beta result,
-building one hierarchy. `k` is the upper bound, defaulting to `min(n,20)`.
+`optimal_phyloregion` returns an `OptimalPhyloregionResult`. It can build
+the hierarchy from a distance matrix or full beta result as well.
+`k` is the upper bound, defaulting to `min(n,20)`.
 Within-cluster sums are the sum of squared unordered distances divided by the
 cluster's site count; TSS uses all sites, BSS=TSS−WSS, and `ev=BSS/TSS`.
 For non-Euclidean dissimilarities these are distance-based scores; EV may be
@@ -136,9 +138,9 @@ mixture weights, while `theta` describes each region's species composition.
 Weights express composition, not classification confidence.
 
 ```julia
-using StableRNGs
+using Random
 
-gom = fitgom(regional_data; k = 2, nstart = 5, rng = StableRNG(42))
+gom = fitgom(regional_data; k = 2, nstart = 5, rng = MersenneTwister(42))
 gom.omega                 # sites × regions, each row sums to one
 gom.theta                 # species × regions, each column sums to one
 gom.membership            # first maximum per site
